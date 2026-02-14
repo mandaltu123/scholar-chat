@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from functools import lru_cache
 from typing import List, Dict, Optional
 
@@ -67,11 +68,30 @@ class LLMClient:
             "stream": False,
             "options": {"temperature": temperature, "num_predict": max_tokens},
         }
-        resp = requests.post(url, json=payload, timeout=120)
-        if resp.status_code >= 400:
-            raise RuntimeError(f"Ollama error: {resp.status_code} {resp.text}")
-        data = resp.json()
-        return data.get("message", {}).get("content", "")
+        last_exc: Optional[Exception] = None
+        attempts = max(1, self.settings.llm_retries + 1)
+        for attempt in range(attempts):
+            try:
+                resp = requests.post(
+                    url, json=payload, timeout=self.settings.llm_timeout_sec
+                )
+                if resp.status_code >= 400:
+                    raise RuntimeError(
+                        f"Ollama error: {resp.status_code} {resp.text}"
+                    )
+                data = resp.json()
+                return data.get("message", {}).get("content", "")
+            except Exception as exc:
+                last_exc = exc
+                if attempt < attempts - 1:
+                    time.sleep(1.0 + attempt)
+                    continue
+                break
+        raise RuntimeError(
+            "Ollama request failed or timed out. Ensure Ollama is running "
+            f"at {self.settings.ollama_base_url} and the model "
+            f"'{self.settings.ollama_model}' is available."
+        ) from last_exc
 
     def _chat_llama_cpp(self, messages: List[Dict[str, str]], temperature: float, max_tokens: int) -> str:
         if self.settings.llama_cpp_openai_compat:
@@ -83,7 +103,13 @@ class LLMClient:
             }
             if self.settings.llama_cpp_model:
                 payload["model"] = self.settings.llama_cpp_model
-            resp = requests.post(url, json=payload, timeout=120)
+            try:
+                resp = requests.post(url, json=payload, timeout=self.settings.llm_timeout_sec)
+            except requests.exceptions.RequestException as exc:
+                raise RuntimeError(
+                    "llama.cpp request failed or timed out. Ensure llama.cpp is running "
+                    f"at {self.settings.llama_cpp_base_url}."
+                ) from exc
             if resp.status_code >= 400:
                 raise RuntimeError(f"llama.cpp error: {resp.status_code} {resp.text}")
             data = resp.json()
@@ -96,7 +122,13 @@ class LLMClient:
             "temperature": temperature,
             "n_predict": max_tokens,
         }
-        resp = requests.post(url, json=payload, timeout=120)
+        try:
+            resp = requests.post(url, json=payload, timeout=self.settings.llm_timeout_sec)
+        except requests.exceptions.RequestException as exc:
+            raise RuntimeError(
+                "llama.cpp request failed or timed out. Ensure llama.cpp is running "
+                f"at {self.settings.llama_cpp_base_url}."
+            ) from exc
         if resp.status_code >= 400:
             raise RuntimeError(f"llama.cpp error: {resp.status_code} {resp.text}")
         data = resp.json()

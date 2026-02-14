@@ -65,3 +65,31 @@ class ChatResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     mode: str
+
+
+class ChunkPreview(BaseModel):
+    chunk_id: str
+    text: str
+    metadata: dict
+
+
+class ChunksResponse(BaseModel):
+    paper_id: str
+    count: int
+    chunks: List[ChunkPreview]  
+
+
+class DebugChromaResponse(BaseModel):
+    count: int
+    chunks: List[ChunkPreview]
+
+
+class DebugConfigResponse(BaseModel):
+    chroma_persist_dir: str
+    papers_dir: str
+    ollama_base_url: str
+    ollama_model: str
+    llm_timeout_sec: int
+    llm_retries: int
+    env_file: str
+    env_file_exists: bool

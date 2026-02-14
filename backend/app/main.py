@@ -10,18 +10,22 @@ from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile, R
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.config import get_settings
+from app.config import get_settings, REPO_DIR
 from app.models import (
     ChatRequest,
     ChatResponse,
     Citation,
+    ChunksResponse,
+    ChunkPreview,
+    DebugChromaResponse,
+    DebugConfigResponse,
     HealthResponse,
     NearbyItem,
     PaperInfo,
     UploadResponse,
     RetrievedItem,
 )
-from app.services.chroma_store import get_chunks_by_ids, query_chunks
+from app.services.chroma_store import get_chunks_by_ids, query_chunks, get_chunks
 from app.services.embeddings import embed_query
 from app.services.ingest import ingest_paper
 from app.services.llm_client import get_llm_client
@@ -123,6 +127,63 @@ def create_app() -> FastAPI:
         background.add_task(ingest_paper, paper_id, paper["filename"], pdf_path)
         return store.get(paper_id)
 
+    @app.get("/api/papers/{paper_id}/chunks", response_model=ChunksResponse)
+    async def list_chunks(paper_id: str, limit: int = 5, include_all: bool = False):
+        where = {"paper_id": paper_id}
+        data = get_chunks(where=where, limit=limit)
+        ids = data.get("ids", [])
+        if include_all and not ids:
+            data = get_chunks(where=None, limit=limit)
+            ids = data.get("ids", [])
+        chunks = []
+        for chunk_id, text, metadata in zip(
+            ids,
+            data.get("documents", []),
+            data.get("metadatas", []),
+        ):
+            chunks.append(
+                ChunkPreview(
+                    chunk_id=chunk_id,
+                    text=text or "",
+                    metadata=metadata or {},
+                )
+            )
+        return ChunksResponse(paper_id=paper_id, count=len(ids), chunks=chunks)
+
+    @app.get("/api/debug/chroma", response_model=DebugChromaResponse)
+    async def debug_chroma(limit: int = 5):
+        data = get_chunks(where=None, limit=limit)
+        ids = data.get("ids", [])
+        chunks = []
+        for chunk_id, text, metadata in zip(
+            ids,
+            data.get("documents", []),
+            data.get("metadatas", []),
+        ):
+            chunks.append(
+                ChunkPreview(
+                    chunk_id=chunk_id,
+                    text=text or "",
+                    metadata=metadata or {},
+                )
+            )
+        return DebugChromaResponse(count=len(ids), chunks=chunks)
+
+    @app.get("/api/debug/config", response_model=DebugConfigResponse)
+    async def debug_config():
+        settings = get_settings()
+        env_file = os.environ.get("ENV_FILE", str(REPO_DIR / ".env"))
+        return DebugConfigResponse(
+            chroma_persist_dir=settings.chroma_persist_dir,
+            papers_dir=settings.papers_dir,
+            ollama_base_url=settings.ollama_base_url,
+            ollama_model=settings.ollama_model,
+            llm_timeout_sec=settings.llm_timeout_sec,
+            llm_retries=settings.llm_retries,
+            env_file=env_file,
+            env_file_exists=os.path.exists(env_file),
+        )
+
     @app.post("/api/chat", response_model=ChatResponse)
     async def chat(request: ChatRequest):
         settings = get_settings()
@@ -206,12 +267,17 @@ def create_app() -> FastAPI:
             cite = f"[{meta.get('filename')} p.{meta.get('page_start')}-{meta.get('page_end')}]"
             context_blocks.append(f"{cite}\n{item.text}")
         context = "\n\n".join(context_blocks)
+        if len(context) > settings.max_context_chars:
+            context = context[: settings.max_context_chars] + "\n\n[Truncated]"
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {request.message}"},
         ]
         client = get_llm_client()
-        answer = client.chat(messages)
+        try:
+            answer = client.chat(messages)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
 
         response = ChatResponse(
             answer=answer,

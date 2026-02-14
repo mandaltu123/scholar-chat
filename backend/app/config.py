@@ -2,7 +2,8 @@ import os
 from pathlib import Path
 from typing import Optional
 from functools import lru_cache
-from pydantic import BaseSettings, Field
+from pydantic import Field, AliasChoices
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -39,11 +40,14 @@ class Settings(BaseSettings):
     landingai_mock: bool = Field(True, env="LANDINGAI_MOCK")
 
     llm_mode: str = Field("AUTO", env="LLM_MODE")
-    ollama_base_url: str = Field("http://localhost:11434", env="OLLAMA_BASE_URL")
-    ollama_model: str = Field("llama3.1:8b", env="OLLAMA_MODEL")
+    ollama_base_url: str = Field(
+        "http://127.0.0.1:11434",
+        validation_alias=AliasChoices("OLLAMA_BASE_URL", "OLLAMA_URL"),
+    )
+    ollama_model: str = Field("llama3.1:latest", env="OLLAMA_MODEL")
 
     llama_cpp_base_url: str = Field(
-        "http://localhost:8080", env="LLAMA_CPP_BASE_URL"
+        "http://127.0.0.1:8080", env="LLAMA_CPP_BASE_URL"
     )
     llama_cpp_model: Optional[str] = Field(None, env="LLAMA_CPP_MODEL")
     llama_cpp_openai_compat: bool = Field(
@@ -53,10 +57,19 @@ class Settings(BaseSettings):
     chunk_tokens: int = Field(800, env="CHUNK_TOKENS")
     overlap_tokens: int = Field(120, env="OVERLAP_TOKENS")
     default_top_k: int = Field(8, env="DEFAULT_TOP_K")
+    max_context_chars: int = Field(6000, env="MAX_CONTEXT_CHARS")
+    llm_timeout_sec: int = Field(
+        60, validation_alias=AliasChoices("LLM_TIMEOUT_SEC", "OLLAMA_TIMEOUT")
+    )
+    llm_retries: int = Field(
+        0, validation_alias=AliasChoices("LLM_RETRIES", "OLLAMA_RETRIES")
+    )
 
-    class Config:
-        env_file = os.environ.get("ENV_FILE", ".env")
-        case_sensitive = False
+    model_config = SettingsConfigDict(
+        env_file=os.environ.get("ENV_FILE", str(REPO_DIR / ".env")),
+        case_sensitive=False,
+        extra="ignore",
+    )
 
 
 @lru_cache

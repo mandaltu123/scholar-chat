@@ -35,8 +35,9 @@ def ingest_paper(paper_id: str, filename: str, pdf_path: str) -> None:
             raise RuntimeError("No chunks produced from PDF text.")
 
         embeddings = embed_texts([chunk.text for chunk in chunks])
-        metadatas = [
-            {
+        metadatas = []
+        for chunk in chunks:
+            metadata = {
                 "paper_id": paper_id,
                 "filename": filename,
                 "chunk_id": chunk.chunk_id,
@@ -44,13 +45,19 @@ def ingest_paper(paper_id: str, filename: str, pdf_path: str) -> None:
                 "page_end": chunk.page_end,
                 "section": chunk.section,
             }
-            for chunk in chunks
-        ]
+            # Chroma metadata does not accept None values.
+            metadatas.append({k: v for k, v in metadata.items() if v is not None})
         upsert_chunks(
             ids=[chunk.chunk_id for chunk in chunks],
             documents=[chunk.text for chunk in chunks],
             embeddings=embeddings,
             metadatas=metadatas,
+        )
+        logger.info(
+            "Ingested %s chunks for %s into %s",
+            len(chunks),
+            paper_id,
+            settings.chroma_persist_dir,
         )
         store.update(paper_id, "Ready", None)
     except Exception as exc:

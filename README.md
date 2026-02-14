@@ -62,6 +62,8 @@ docker-compose up --build
 - `OLLAMA_BASE_URL`, `OLLAMA_MODEL`
 - `LLAMA_CPP_BASE_URL`, `LLAMA_CPP_MODEL`, `LLAMA_CPP_OPENAI_COMPAT=true|false`
 - `CHROMA_PERSIST_DIR`
+- `LLM_TIMEOUT_SEC`
+- `MAX_CONTEXT_CHARS`
 
 ## Test All Scenarios
 
@@ -111,6 +113,17 @@ docker-compose up --build
 cd backend
 pytest
 ```
+
+## Example Chat Questions
+
+Use these in the UI or `/api/chat` to explore the uploaded PDF:
+
+- "Summarize the key contributions."
+- "What problem does the paper solve?"
+- "List the main methods or components introduced."
+- "What datasets or benchmarks are used?"
+- "What are the core experimental results?"
+- "Give me a 5-bullet summary with citations."
 
 ## Troubleshooting
 
