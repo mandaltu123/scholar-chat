@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     overlap_tokens: int = Field(120, env="OVERLAP_TOKENS")
     default_top_k: int = Field(8, env="DEFAULT_TOP_K")
     max_context_chars: int = Field(6000, env="MAX_CONTEXT_CHARS")
+    llm_max_tokens: int = Field(256, env="LLM_MAX_TOKENS")
     llm_timeout_sec: int = Field(
         60, validation_alias=AliasChoices("LLM_TIMEOUT_SEC", "OLLAMA_TIMEOUT")
     )

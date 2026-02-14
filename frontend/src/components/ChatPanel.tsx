@@ -12,6 +12,8 @@ interface ChatPanelProps {
   onInputChange: (value: string) => void;
   onSend: () => void;
   sending: boolean;
+  suggestions: string[];
+  onSuggestionClick: (text: string) => void;
   topK: number;
   onTopKChange: (value: number) => void;
   includeNearby: boolean;
@@ -26,6 +28,8 @@ export default function ChatPanel({
   onInputChange,
   onSend,
   sending,
+  suggestions,
+  onSuggestionClick,
   topK,
   onTopKChange,
   includeNearby,
@@ -104,6 +108,19 @@ export default function ChatPanel({
         </div>
       </div>
       <div className="border-t border-slate-200 bg-white px-6 py-4">
+        {suggestions.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2 text-xs text-slate-600">
+            {suggestions.map((suggestion) => (
+              <button
+                key={suggestion}
+                onClick={() => onSuggestionClick(suggestion)}
+                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 hover:bg-slate-100"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        )}
         <textarea
           rows={3}
           value={input}

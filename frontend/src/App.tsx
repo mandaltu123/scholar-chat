@@ -6,6 +6,7 @@ import Toast from "./components/Toast";
 import {
   chat,
   ChatResponse,
+  getSuggestions,
   listPapers,
   PaperInfo,
   uploadPaper,
@@ -23,6 +24,7 @@ export default function App() {
   const [showCitations, setShowCitations] = useState(true);
   const [lastResponse, setLastResponse] = useState<ChatResponse | null>(null);
   const [error, setError] = useState("");
+  const [suggestions, setSuggestions] = useState<string[]>([]);
 
   const loadPapers = async () => {
     try {
@@ -38,6 +40,22 @@ export default function App() {
     const interval = setInterval(loadPapers, 5000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    const loadSuggestions = async () => {
+      if (!selectedPaperId) {
+        setSuggestions([]);
+        return;
+      }
+      try {
+        const data = await getSuggestions(selectedPaperId, 6);
+        setSuggestions(data.suggestions);
+      } catch (err) {
+        setSuggestions([]);
+      }
+    };
+    loadSuggestions();
+  }, [selectedPaperId]);
 
   const handleUpload = async (file: File) => {
     try {
@@ -95,6 +113,10 @@ export default function App() {
           onInputChange={setInput}
           onSend={handleSend}
           sending={sending}
+          suggestions={suggestions}
+          onSuggestionClick={(text) => {
+            setInput(text);
+          }}
           topK={topK}
           onTopKChange={setTopK}
           includeNearby={includeNearby}

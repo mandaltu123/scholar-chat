@@ -93,3 +93,8 @@ class DebugConfigResponse(BaseModel):
     llm_retries: int
     env_file: str
     env_file_exists: bool
+
+
+class SuggestionsResponse(BaseModel):
+    paper_id: str
+    suggestions: List[str]

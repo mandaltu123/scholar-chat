@@ -64,6 +64,7 @@ docker-compose up --build
 - `CHROMA_PERSIST_DIR`
 - `LLM_TIMEOUT_SEC`
 - `MAX_CONTEXT_CHARS`
+- `LLM_MAX_TOKENS`
 
 ## Test All Scenarios
 
@@ -130,6 +131,15 @@ Use these in the UI or `/api/chat` to explore the uploaded PDF:
 - Ollama not running: start Ollama and ensure `OLLAMA_BASE_URL` is reachable.
 - llama.cpp endpoint mismatch: toggle `LLAMA_CPP_OPENAI_COMPAT=true|false`.
 - OCR credentials missing: set `LANDINGAI_MOCK=true` to use mock OCR.
+
+## Performance Tips
+
+- Reduce latency by lowering `MAX_CONTEXT_CHARS` and `LLM_MAX_TOKENS`.
+- Increase Ollama speed by giving Docker more CPU/RAM.
+- If Ollama runs in Docker, set:
+  - `OLLAMA_NUM_THREAD`
+  - `OLLAMA_NUM_GPU`
+  - `OLLAMA_KEEP_ALIVE`
 
 ## Notes
 

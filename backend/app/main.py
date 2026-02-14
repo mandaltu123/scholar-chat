@@ -24,8 +24,10 @@ from app.models import (
     PaperInfo,
     UploadResponse,
     RetrievedItem,
+    SuggestionsResponse,
 )
 from app.services.chroma_store import get_chunks_by_ids, query_chunks, get_chunks
+from app.utils.text import extract_suggestions
 from app.services.embeddings import embed_query
 from app.services.ingest import ingest_paper
 from app.services.llm_client import get_llm_client
@@ -275,7 +277,7 @@ def create_app() -> FastAPI:
         ]
         client = get_llm_client()
         try:
-            answer = client.chat(messages)
+            answer = client.chat(messages, max_tokens=settings.llm_max_tokens)
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
@@ -286,6 +288,13 @@ def create_app() -> FastAPI:
             retrieved=retrieved if request.debug else None,
         )
         return response
+
+    @app.get("/api/papers/{paper_id}/suggestions", response_model=SuggestionsResponse)
+    async def suggestions(paper_id: str, limit: int = 6):
+        data = get_chunks(where={"paper_id": paper_id}, limit=12)
+        texts = [doc for doc in data.get("documents", []) if doc]
+        suggestions = extract_suggestions(texts, limit=limit)
+        return SuggestionsResponse(paper_id=paper_id, suggestions=suggestions)
 
     return app
 

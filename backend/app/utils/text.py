@@ -124,3 +124,70 @@ def chunk_pages(
             break
         start = max(0, end - overlap_tokens)
     return chunks
+
+
+def extract_suggestions(texts: List[str], limit: int = 6) -> List[str]:
+    stopwords = {
+        "the",
+        "and",
+        "for",
+        "that",
+        "with",
+        "from",
+        "this",
+        "these",
+        "those",
+        "are",
+        "was",
+        "were",
+        "have",
+        "has",
+        "had",
+        "into",
+        "their",
+        "also",
+        "such",
+        "using",
+        "used",
+        "use",
+        "based",
+        "between",
+        "within",
+        "across",
+        "which",
+        "while",
+        "where",
+        "when",
+        "about",
+        "than",
+        "then",
+        "they",
+        "them",
+        "its",
+        "our",
+        "can",
+        "may",
+        "might",
+        "paper",
+        "study",
+        "survey",
+        "approach",
+        "system",
+        "systems",
+        "section",
+        "figure",
+        "table",
+        "results",
+        "method",
+        "methods",
+    }
+    counts: dict[str, int] = {}
+    for text in texts:
+        words = re.findall(r"[A-Za-z][A-Za-z\-]{2,}", text.lower())
+        for word in words:
+            if word in stopwords:
+                continue
+            counts[word] = counts.get(word, 0) + 1
+    ranked = sorted(counts.items(), key=lambda item: item[1], reverse=True)
+    suggestions = [word.replace("-", " ") for word, _ in ranked[:limit]]
+    return suggestions

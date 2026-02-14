@@ -48,6 +48,11 @@ export interface ChatResponse {
   }>;
 }
 
+export interface SuggestionsResponse {
+  paper_id: string;
+  suggestions: string[];
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -96,4 +101,11 @@ export async function chat(requestBody: ChatRequest): Promise<ChatResponse> {
     method: "POST",
     body: JSON.stringify(requestBody),
   });
+}
+
+export async function getSuggestions(
+  paperId: string,
+  limit = 6
+): Promise<SuggestionsResponse> {
+  return request(`/api/papers/${paperId}/suggestions?limit=${limit}`);
 }
