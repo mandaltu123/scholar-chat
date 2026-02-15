@@ -53,6 +53,15 @@ export interface SuggestionsResponse {
   suggestions: string[];
 }
 
+export interface CodeRequest {
+  prompt: string;
+  language: string;
+}
+
+export interface CodeResponse {
+  answer: string;
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -108,4 +117,13 @@ export async function getSuggestions(
   limit = 6
 ): Promise<SuggestionsResponse> {
   return request(`/api/papers/${paperId}/suggestions?limit=${limit}`);
+}
+
+export async function generateCode(
+  body: CodeRequest
+): Promise<CodeResponse> {
+  return request("/api/code", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }

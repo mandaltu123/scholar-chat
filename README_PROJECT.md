@@ -63,6 +63,23 @@ Modes:
 
 Purpose: generate grounded answers from retrieved context.
 
+## Query Flow (What Happens on /api/chat)
+
+1) **Frontend sends** `/api/chat` with `{paper_id, message, top_k, include_nearby}`  
+2) **Embed the query** using sentence-transformers  
+   - `backend/app/services/embeddings.py`  
+3) **ChromaDB similarity search**  
+   - `query_chunks()` on collection `papers`  
+   - optional filter by `paper_id`  
+4) **Build context + citations**  
+   - each chunk includes `paper_id`, `filename`, `page_start`, `page_end`  
+5) **Prompt the LLM**  
+   - system: “Answer ONLY using provided context”  
+   - user: “Context: … Question: …”  
+6) **Return response**  
+   - `answer`, `citations`, `nearby`, optional `retrieved`  
+7) **UI renders** answer + citations + nearby passages
+
 ## Backend API Endpoints
 
 ### Papers
@@ -89,6 +106,14 @@ Purpose: generate grounded answers from retrieved context.
   ```
   Response includes answer, citations, nearby passages, and optional retrieved chunks.
 
+### Code Assistant
+- `POST /api/code`
+  Request body:
+  ```
+  { prompt: string, language: "python"|"javascript"|"typescript" }
+  ```
+  Returns code-only answer from the local LLM.
+
 ### Suggestions
 - `GET /api/papers/{paper_id}/suggestions`  
   Returns keyword suggestions extracted from indexed chunks.
@@ -114,6 +139,7 @@ Key UI features:
 - Main panel: chat + controls  
 - Right panel: citations + nearby passages  
 - Suggestions: clickable chips based on document content
+- Code Assistant tab: generate small code snippets (math/utility)
 
 ## External Services Used
 

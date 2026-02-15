@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ChatPanel, { ChatMessage } from "./components/ChatPanel";
+import CodePanel from "./components/CodePanel";
 import RightPanel from "./components/RightPanel";
 import Sidebar from "./components/Sidebar";
 import Toast from "./components/Toast";
@@ -25,6 +26,7 @@ export default function App() {
   const [lastResponse, setLastResponse] = useState<ChatResponse | null>(null);
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [activeView, setActiveView] = useState<"chat" | "code">("chat");
 
   const loadPapers = async () => {
     try {
@@ -106,31 +108,65 @@ export default function App() {
           uploading={uploading}
         />
       </div>
-      <div className="flex-1">
-        <ChatPanel
-          messages={messages}
-          input={input}
-          onInputChange={setInput}
-          onSend={handleSend}
-          sending={sending}
-          suggestions={suggestions}
-          onSuggestionClick={(text) => {
-            setInput(text);
-          }}
-          topK={topK}
-          onTopKChange={setTopK}
-          includeNearby={includeNearby}
-          onIncludeNearbyChange={setIncludeNearby}
-          showCitations={showCitations}
-          onShowCitationsChange={setShowCitations}
-        />
+      <div className="flex flex-1 flex-col">
+        <div className="border-b border-slate-200 bg-white px-6 py-3">
+          <div className="flex gap-2 text-sm">
+            <button
+              onClick={() => setActiveView("chat")}
+              className={`rounded-md px-3 py-1 ${
+                activeView === "chat"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              OCR
+            </button>
+            <button
+              onClick={() => setActiveView("code")}
+              className={`rounded-md px-3 py-1 ${
+                activeView === "code"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              Code Generator
+            </button>
+          </div>
+        </div>
+        {activeView === "chat" ? (
+          <ChatPanel
+            messages={messages}
+            input={input}
+            onInputChange={setInput}
+            onSend={handleSend}
+            sending={sending}
+            suggestions={suggestions}
+            onSuggestionClick={(text) => {
+              setInput(text);
+            }}
+            topK={topK}
+            onTopKChange={setTopK}
+            includeNearby={includeNearby}
+            onIncludeNearbyChange={setIncludeNearby}
+            showCitations={showCitations}
+            onShowCitationsChange={setShowCitations}
+          />
+        ) : (
+          <CodePanel />
+        )}
       </div>
       <div className="w-80">
-        <RightPanel
-          citations={lastResponse?.citations ?? []}
-          nearby={lastResponse?.nearby ?? []}
-          showCitations={showCitations}
-        />
+        {activeView === "chat" ? (
+          <RightPanel
+            citations={lastResponse?.citations ?? []}
+            nearby={lastResponse?.nearby ?? []}
+            showCitations={showCitations}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center border-l border-slate-200 bg-white text-sm text-slate-400">
+            Code output appears in the main panel.
+          </div>
+        )}
       </div>
       <Toast message={error} onClose={() => setError("")} />
     </div>

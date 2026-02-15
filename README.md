@@ -141,6 +141,16 @@ Use these in the UI or `/api/chat` to explore the uploaded PDF:
   - `OLLAMA_NUM_GPU`
   - `OLLAMA_KEEP_ALIVE`
 
+## UI Tabs
+
+- **OCR**: Upload PDFs, run OCR/text extraction, and chat with grounded answers and citations.
+- **Code Generator**: Ask for small math/utility code snippets and receive code-only output with a copy button.
+
+## Concept Notes
+
+- OCR concepts: `README_OCR_CONCEPTS.md`
+- Code generator concepts: `README_CODE_CONCEPTS.md`
+
 ## Notes
 
 - Default LLM settings target `http://localhost:11434` (Ollama) and `http://localhost:8080` (llama.cpp). Update `.env` to match your local setup.

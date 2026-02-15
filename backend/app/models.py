@@ -98,3 +98,12 @@ class DebugConfigResponse(BaseModel):
 class SuggestionsResponse(BaseModel):
     paper_id: str
     suggestions: List[str]
+
+
+class CodeRequest(BaseModel):
+    prompt: str
+    language: str = "python"
+
+
+class CodeResponse(BaseModel):
+    answer: str

@@ -44,7 +44,7 @@ export default function ChatPanel({
   }, [messages, sending]);
 
   return (
-    <section className="flex h-full flex-col">
+    <section className="flex flex-1 flex-col">
       <div className="border-b border-slate-200 bg-white px-6 py-4">
         <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
           <div className="flex items-center gap-2">

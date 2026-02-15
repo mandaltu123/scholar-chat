@@ -17,6 +17,8 @@ from app.models import (
     Citation,
     ChunksResponse,
     ChunkPreview,
+    CodeRequest,
+    CodeResponse,
     DebugChromaResponse,
     DebugConfigResponse,
     HealthResponse,
@@ -295,6 +297,26 @@ def create_app() -> FastAPI:
         texts = [doc for doc in data.get("documents", []) if doc]
         suggestions = extract_suggestions(texts, limit=limit)
         return SuggestionsResponse(paper_id=paper_id, suggestions=suggestions)
+
+    @app.post("/api/code", response_model=CodeResponse)
+    async def generate_code(request: CodeRequest):
+        system_prompt = (
+            "You are a senior software engineer. Return only the code, no prose. "
+            "Include brief inline comments where helpful."
+        )
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {
+                "role": "user",
+                "content": f"Language: {request.language}\nTask: {request.prompt}",
+            },
+        ]
+        client = get_llm_client()
+        try:
+            answer = client.chat(messages, max_tokens=get_settings().llm_max_tokens)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return CodeResponse(answer=answer)
 
     return app
 
