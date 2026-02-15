@@ -107,3 +107,29 @@ class CodeRequest(BaseModel):
 
 class CodeResponse(BaseModel):
     answer: str
+
+
+class ProductItem(BaseModel):
+    product_id: str
+    title: str
+    category: str
+    brand: Optional[str] = None
+    price: Optional[float] = None
+    rating: Optional[float] = None
+    image_url: Optional[str] = None
+    keywords: Optional[str] = None
+
+
+class ProductListResponse(BaseModel):
+    items: List[ProductItem]
+    page: int
+    page_size: int
+    total: int
+    total_pages: int
+
+
+class UploadProductsResponse(BaseModel):
+    inserted: int
+    skipped: int
+    total: int
+    errors_sample: List[dict]

@@ -4,7 +4,7 @@ import logging
 import time
 import os
 import uuid
-from typing import List
+from typing import List, Optional
 
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,9 +27,25 @@ from app.models import (
     UploadResponse,
     RetrievedItem,
     SuggestionsResponse,
+    ProductItem,
+    ProductListResponse,
+    UploadProductsResponse,
 )
 from app.services.chroma_store import get_chunks_by_ids, query_chunks, get_chunks
 from app.utils.text import extract_suggestions
+from app.services.products import (
+    upload_csv,
+    list_products,
+    search_products,
+    also_bought,
+    product_to_dict,
+    upload_copurchases,
+    build_product_neighbors,
+    get_product_by_id,
+    get_products_by_ids,
+    also_bought_ml,
+)
+from app.db import init_db
 from app.services.embeddings import embed_query
 from app.services.ingest import ingest_paper
 from app.services.llm_client import get_llm_client
@@ -42,6 +58,7 @@ logger = logging.getLogger(__name__)
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name)
+    init_db()
 
     app.add_middleware(
         CORSMiddleware,
@@ -317,6 +334,81 @@ def create_app() -> FastAPI:
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         return CodeResponse(answer=answer)
+
+    @app.post("/api/products/upload-csv", response_model=UploadProductsResponse)
+    async def upload_products(file: UploadFile = File(...)):
+        if file.content_type not in {"text/csv", "application/vnd.ms-excel"}:
+            raise HTTPException(status_code=400, detail="Only CSV files supported.")
+        try:
+            inserted, skipped, total, errors = upload_csv(file.file)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return UploadProductsResponse(
+            inserted=inserted, skipped=skipped, total=total, errors_sample=errors
+        )
+
+    @app.post("/api/products/upload-copurchases", response_model=UploadProductsResponse)
+    async def upload_copurchase_csv(file: UploadFile = File(...)):
+        if file.content_type not in {"text/csv", "application/vnd.ms-excel"}:
+            raise HTTPException(status_code=400, detail="Only CSV files supported.")
+        try:
+            inserted, skipped, total, errors, co_map = upload_copurchases(file.file)
+            build_product_neighbors(co_map)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return UploadProductsResponse(
+            inserted=inserted, skipped=skipped, total=total, errors_sample=errors
+        )
+
+    @app.get("/api/products", response_model=ProductListResponse)
+    async def get_products(
+        page: int = 1,
+        page_size: int = 20,
+        sort: str = "title",
+        order: str = "asc",
+    ):
+        items, total = list_products(page, page_size, sort, order)
+        total_pages = max(1, (total + page_size - 1) // page_size)
+        return ProductListResponse(
+            items=[ProductItem(**product_to_dict(item)) for item in items],
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=total_pages,
+        )
+
+    @app.get("/api/products/search", response_model=ProductListResponse)
+    async def search_products_endpoint(
+        q: str,
+        page: int = 1,
+        page_size: int = 20,
+    ):
+        items, total = search_products(q, page, page_size)
+        total_pages = max(1, (total + page_size - 1) // page_size)
+        return ProductListResponse(
+            items=[ProductItem(**product_to_dict(item)) for item in items],
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=total_pages,
+        )
+
+    @app.get("/api/products/also-bought", response_model=List[ProductItem])
+    async def also_bought_endpoint(product_id: Optional[str] = None, q: Optional[str] = None):
+        if not product_id and not q:
+            raise HTTPException(status_code=400, detail="product_id or q required")
+        if product_id:
+            product = get_product_by_id(product_id)
+        else:
+            search_items, _ = search_products(q or "", 1, 1)
+            product = search_items[0] if search_items else None
+
+        if product:
+            neighbor_ids = also_bought_ml(product)
+            if neighbor_ids:
+                neighbors = get_products_by_ids(neighbor_ids)
+                return [ProductItem(**product_to_dict(item)) for item in neighbors]
+        return []
 
     return app
 

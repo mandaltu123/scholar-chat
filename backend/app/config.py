@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     papers_index_file: str = Field(
         str(DEFAULT_INDEX_FILE), env="PAPERS_INDEX_FILE"
     )
+    products_db_url: str = Field(
+        "mysql+pymysql://root:Root%40123@127.0.0.1:3306/products_db",
+        env="PRODUCTS_DB_URL",
+    )
 
     max_upload_mb: int = Field(50, env="MAX_UPLOAD_MB")
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import ChatPanel, { ChatMessage } from "./components/ChatPanel";
 import CodePanel from "./components/CodePanel";
+import ProductPanel from "./components/ProductPanel";
+import ProductDetailsPanel from "./components/ProductDetailsPanel";
 import RightPanel from "./components/RightPanel";
 import Sidebar from "./components/Sidebar";
 import Toast from "./components/Toast";
@@ -10,6 +12,7 @@ import {
   getSuggestions,
   listPapers,
   PaperInfo,
+  ProductItem,
   uploadPaper,
 } from "./lib/api";
 
@@ -26,7 +29,15 @@ export default function App() {
   const [lastResponse, setLastResponse] = useState<ChatResponse | null>(null);
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [activeView, setActiveView] = useState<"chat" | "code">("chat");
+  const [activeView, setActiveView] = useState<"chat" | "code" | "products">(
+    "chat"
+  );
+  const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(
+    null
+  );
+  const [productSuggestions, setProductSuggestions] = useState<ProductItem[]>(
+    []
+  );
 
   const loadPapers = async () => {
     try {
@@ -131,6 +142,16 @@ export default function App() {
             >
               Code Generator
             </button>
+            <button
+              onClick={() => setActiveView("products")}
+              className={`rounded-md px-3 py-1 ${
+                activeView === "products"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              Product Search
+            </button>
           </div>
         </div>
         {activeView === "chat" ? (
@@ -151,8 +172,14 @@ export default function App() {
             showCitations={showCitations}
             onShowCitationsChange={setShowCitations}
           />
-        ) : (
+        ) : activeView === "code" ? (
           <CodePanel />
+        ) : (
+          <ProductPanel
+            selectedProduct={selectedProduct}
+            onSelectProduct={setSelectedProduct}
+            onSuggestionsChange={setProductSuggestions}
+          />
         )}
       </div>
       <div className="w-80">
@@ -161,6 +188,12 @@ export default function App() {
             citations={lastResponse?.citations ?? []}
             nearby={lastResponse?.nearby ?? []}
             showCitations={showCitations}
+          />
+        ) : activeView === "products" ? (
+          <ProductDetailsPanel
+            product={selectedProduct}
+            suggestions={productSuggestions}
+            onSelectSuggestion={setSelectedProduct}
           />
         ) : (
           <div className="flex h-full items-center justify-center border-l border-slate-200 bg-white text-sm text-slate-400">

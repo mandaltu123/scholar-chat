@@ -10,22 +10,48 @@ from pydantic import BaseModel
 from app.config import get_settings
 
 
-@lru_cache
-def get_chroma_collection():
+def _ensure_pydantic_compat():
     if not hasattr(BaseModel, "model_fields"):
         BaseModel.model_fields = property(lambda self: self.__fields__)
+
+
+def _get_client():
+    _ensure_pydantic_compat()
     settings = get_settings()
-    client = chromadb.PersistentClient(
+    return chromadb.PersistentClient(
         path=settings.chroma_persist_dir,
         settings=ChromaSettings(anonymized_telemetry=False),
     )
+
+
+@lru_cache
+def get_chroma_collection():
+    client = _get_client()
     return client.get_or_create_collection("papers")
+
+
+@lru_cache
+def get_collection(name: str):
+    client = _get_client()
+    return client.get_or_create_collection(name)
 
 
 def upsert_chunks(
     ids: List[str], documents: List[str], embeddings: List[List[float]], metadatas: List[dict]
 ) -> None:
     collection = get_chroma_collection()
+    collection.upsert(
+        ids=ids,
+        documents=documents,
+        embeddings=embeddings,
+        metadatas=metadatas,
+    )
+
+
+def upsert_product_embeddings(
+    ids: List[str], documents: List[str], embeddings: List[List[float]], metadatas: List[dict]
+) -> None:
+    collection = get_collection("product_neighbors")
     collection.upsert(
         ids=ids,
         documents=documents,
@@ -44,6 +70,15 @@ def query_chunks(
         query_embeddings=[embedding],
         n_results=top_k,
         where=where,
+        include=["documents", "metadatas", "distances"],
+    )
+
+
+def query_product_neighbors(embedding: List[float], top_k: int):
+    collection = get_collection("product_neighbors")
+    return collection.query(
+        query_embeddings=[embedding],
+        n_results=top_k,
         include=["documents", "metadatas", "distances"],
     )
 
