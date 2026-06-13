@@ -1,5 +1,12 @@
 # ScholarChat — Agentic Research Paper Chatbot
 
+![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-green?logo=fastapi&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4o--mini-412991?logo=openai&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector_Store-orange)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-async-336791?logo=postgresql&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-yellow)
+
 **Upload academic PDFs and have a multi-turn conversation with them.** Supports both digital and scanned PDFs via OCR, stores paper metadata in PostgreSQL, embeddings in ChromaDB, and serves a clean REST API for frontend integration.
 
 ## What It Does
@@ -97,3 +104,7 @@ ScholarRAG-Agentic-Research-Paper-Chatbot/
 ├── docker-compose.yml
 └── README.md
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE)
