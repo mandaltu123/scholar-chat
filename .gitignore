@@ -14,3 +14,5 @@ dist/
 backend/data/
 env.example
 .env
+.idea/
+.ipynb_checkpoints/
